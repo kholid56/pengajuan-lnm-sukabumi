@@ -362,18 +362,14 @@
       }
     });
 
-          })
-        });
-        const data = await res.json();
-        alert(data.message);
-        if (data.status === 'success') {
-          document.getElementById('pengajuanForm').reset();
-          document.getElementById('tbodyBarang').innerHTML = '';
-          tambahBarisBarang(); loadData();
-        }
-      } catch (err) { alert('Gagal mengirim: ' + err.message); }
-      finally { btn.disabled = false; btn.textContent = 'Kirim Surat Pengajuan ke Kantor Pusat'; }
+              } finally {
+        btn.disabled = false;
+        btn.textContent = 'Kirim Surat Pengajuan ke Kantor Pusat';
+      }
     });
+
+    async function loadData() {
+ 
 
     async function loadData() {
       const box = document.getElementById('listContainer');
