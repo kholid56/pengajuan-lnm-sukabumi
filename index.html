@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistem Pengajuan Barang - PT. Ladang Nanas Mas Cabang Sukabumi</title>
+  <script src="https://tailwindcss.com"></script>
+  <style>
+    @media print {
+      body * { visibility: hidden; }
+      #printArea, #printArea * { visibility: visible; }
+      #printArea {
+        position: absolute; left: 0; top: 0; width: 100%;
+        background: #ffffff !important; color: #000000 !important;
+        padding: 10px 20px;
+      }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen font-sans">
+
+  <!-- HALAMAN LOGIN -->
+  <div id="loginView" class="min-h-screen flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-7">
+      <div class="flex items-center justify-center gap-3 mb-4">
+        <div class="w-14 h-14 rounded-full bg-slate-900 border-2 border-amber-500 flex items-center justify-center text-amber-400 font-black text-lg shadow">LNM</div>
+        <div>
+          <p class="text-[11px] font-bold tracking-wider text-amber-700 uppercase">SPPBE Cabang Sukabumi</p>
+          <h1 class="text-lg font-extrabold text-slate-900 leading-tight">PT. LADANG NANAS MAS</h1>
+        </div>
+      </div>
+      <p class="text-center text-xs text-slate-500 mb-6 border-b pb-4">Sistem Pengajuan Permintaan Barang Cabang ke Kantor Pusat</p>
+
+      <form id="loginForm" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Username Akun</label>
+          <input type="text" id="loginUser" required placeholder="abdulpatah / pusat"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-slate-900 outline-none">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Password</label>
+          <input type="password" id="loginPass" required placeholder="•••••••••"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-slate-900 outline-none">
+        </div>
+        <button type="submit" id="btnLogin"
+          class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-3 rounded-xl text-sm transition shadow">
+          Masuk ke Sistem
+        </button>
+      </form>
+      <div class="mt-4 text-[11px] text-slate-400 text-center">
+        Portal Cabang: <b>abdulpatah</b> &bull; Portal Pusat: <b>pusat</b>
+      </div>
+    </div>
+  </div>
+
+  <!-- DASHBOARD UTAMA -->
+  <div id="appView" class="hidden">
+    <!-- NAVBAR -->
+    <header class="bg-slate-900 text-white shadow-md sticky top-0 z-30">
+      <div class="max-w-6xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-full bg-amber-500 text-slate-950 font-black flex items-center justify-center text-sm">LNM</div>
+          <div>
+            <h1 class="font-extrabold text-sm md:text-base tracking-wide">PT. LADANG NANAS MAS — CABANG SUKABUMI</h1>
+            <p id="userBadge" class="text-xs text-amber-300 font-medium"></p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="loadData()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-xs font-semibold border border-slate-700">
+            Refresh Data
+          </button>
+          <button onclick="logout()" class="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 rounded-lg text-xs font-semibold">
+            Keluar
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 py-6 space-y-6">
+
+      <!-- STATISTIK RINGKAS -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+          <p class="text-xs text-slate-500 font-medium">Total Pengajuan</p>
+          <p id="statTotal" class="text-2xl font-extrabold text-slate-900 mt-1">0</p>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-amber-200 shadow-sm">
+          <p class="text-xs text-amber-700 font-medium">Menunggu Respon Pusat</p>
+          <p id="statWait" class="text-2xl font-extrabold text-amber-600 mt-1">0</p>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-blue-200 shadow-sm">
+          <p class="text-xs text-blue-700 font-medium">Disetujui / Dikirim</p>
+          <p id="statProc" class="text-2xl font-extrabold text-blue-600 mt-1">0</p>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-emerald-200 shadow-sm">
+          <p class="text-xs text-emerald-700 font-medium">Selesai Diterima</p>
+          <p id="statDone" class="text-2xl font-extrabold text-emerald-600 mt-1">0</p>
+        </div>
+      </div>
+
+      <!-- PANEL BUAT PENGAJUAN BARU (KHUSUS ROLE CABANG) -->
+      <section id="cabangFormSection" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-5 md:p-6">
+        <div class="flex items-center justify-between border-b pb-3 mb-4">
+          <div>
+            <h2 class="text-base md:text-lg font-extrabold text-slate-900">Buat Surat Pengajuan Barang ke Kantor Pusat</h2>
+            <p class="text-xs text-slate-500">Nomor surat otomatis diterbitkan sistem dengan format resmi Cabang Sukabumi</p>
+          </div>
+        </div>
+
+        <form id="pengajuanForm" class="space-y-4">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="md:col-span-2">
+              <label class="block text-xs font-bold text-slate-700 mb-1">Perihal / Tujuan Pengajuan *</label>
+              <input type="text" id="inpPerihal" required placeholder="Contoh: Permohonan Pengadaan Sparepart Mesin Filling & K3"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-slate-900 outline-none">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Tingkat Urgensi *</label>
+              <select id="inpUrgensi" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-slate-900 outline-none">
+                <option value="Normal (Rutin)">Normal (Rutin)</option>
+                <option value="URGENT (Mendesak)">URGENT (Mendesak)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- TABEL MULTI-ITEM BARANG -->
+          <div class="border border-slate-200 rounded-xl overflow-hidden">
+            <div class="bg-slate-50 px-4 py-2.5 flex items-center justify-between border-b">
+              <span class="text-xs font-extrabold text-slate-700 uppercase tracking-wide">Daftar Barang yang Diajukan</span>
+              <button type="button" onclick="tambahBarisBarang()"
+                class="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-lg">
+                + Tambah Barang
+              </button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs">
+                <thead class="bg-slate-100 text-slate-600 border-b">
+                  <tr>
+                    <th class="p-2.5 text-left">Nama Barang *</th>
+                    <th class="p-2.5 text-left">Spesifikasi / Merk</th>
+                    <th class="p-2.5 text-center w-20">Qty *</th>
+                    <th class="p-2.5 text-center w-24">Satuan</th>
+                    <th class="p-2.5 text-center w-24">Sisa Stok</th>
+                    <th class="p-2.5 text-left">Keterangan / Kegunaan</th>
+                    <th class="p-2.5 text-center w-12">Hapus</th>
+                  </tr>
+                </thead>
+                <tbody id="tbodyBarang" class="divide-y divide-slate-200"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Catatan Tambahan Cabang (Opsional)</label>
+              <textarea id="inpCatatan" rows="2" placeholder="Tulis penjelasan tambahan untuk Kantor Pusat jika diperlukan..."
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-slate-900 outline-none"></textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Lampiran Foto Barang / Kondisi Lapangan (Opsional)</label>
+              <input type="file" id="inpFoto" accept="image/*"
+                class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3.5 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-slate-900 file:text-white hover:file:bg-slate-800 border border-slate-300 rounded-xl p-1.5">
+            </div>
+          </div>
+
+          <div class="flex justify-end pt-2">
+            <button type="submit" id="btnKirim"
+              class="px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm rounded-xl shadow transition">
+              Kirim Surat Pengajuan ke Kantor Pusat
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- DAFTAR RIWAYAT & STATUS PENGAJUAN -->
+      <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 md:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b pb-3 mb-4">
+          <div>
+            <h2 class="text-base md:text-lg font-extrabold text-slate-900">Daftar Surat Pengajuan Cabang Sukabumi</h2>
+            <p class="text-xs text-slate-500">Klik tombol Cetak Surat untuk mencetak dokumen resmi ber-kop perusahaan</p>
+          </div>
+                    <input type="text" id="searchBox" onkeyup="renderTable()" placeholder="Cari nomor surat / barang..."
+            class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs w-full md:w-64 outline-none focus:ring-2 focus:ring-slate-900">
+        </div>
+
+        <div id="listContainer" class="space-y-3"></div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- MODAL TINDAK LANJUT PUSAT -->
+  <div id="modalPusat" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <h3 class="text-base font-extrabold text-slate-900 mb-1">Tindak Lanjut Kantor Pusat</h3>
+      <p id="modalNoSurat" class="text-xs text-amber-700 font-bold mb-4"></p>
+      <input type="hidden" id="modalRowIndex">
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Keputusan / Status Pengajuan</label>
+          <select id="modalStatus" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
+            <option value="Disetujui Pusat">Disetujui Pusat</option>
+            <option value="Sedang Dikirim ke Cabang">Sedang Dikirim ke Cabang</option>
+            <option value="Revisi (Perlu Perbaikan)">Revisi (Perlu Perbaikan)</option>
+            <option value="Ditolak Pusat">Ditolak Pusat</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Catatan Resmi dari Kantor Pusat</label>
+          <textarea id="modalCatatan" rows="3" placeholder="Misal: Pengajuan disetujui, estimasi pengiriman ke Sukabumi hari Kamis."
+            class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></textarea>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 mt-5">
+        <button onclick="tutupModalPusat()" class="px-4 py-2 rounded-xl bg-slate-200 text-slate-700 text-xs font-bold">Batal</button>
+        <button onclick="simpanResponPusat()" id="btnSimpanPusat" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">Simpan Keputusan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- AREA CETAK SURAT RESMI BER-KOP PERUSAHAAN -->
+  <div id="printArea" class="hidden"></div>
+
+  <script>
+    const WEB_APP_URL = 'https://google.com';
+    let currentUser = null;
+    let allPengajuan = [];
+
+    window.onload = function() {
+      const saved = localStorage.getItem('lnm_purchasing_user');
+      if (saved) {
+        currentUser = JSON.parse(saved);
+        bukaDashboard();
+      } else {
+        tambahBarisBarang();
+      }
+    };
+
+    document.getElementById('loginForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const btn = document.getElementById('btnLogin');
+      btn.disabled = true;
+      btn.textContent = 'Memeriksa Akun...';
+
+      try {
+        const res = await fetch(WEB_APP_URL, {
+          method: 'POST',
+          body: JSON.stringify({
+            action: 'login',
+            username: document.getElementById('loginUser').value,
+            password: document.getElementById('loginPass').value
+          })
+        });
+        const data = await res.json();
+        if (data.status === 'success') {
+          currentUser = { nama: data.nama, role: data.role };
+          localStorage.setItem('lnm_purchasing_user', JSON.stringify(currentUser));
+          bukaDashboard();
+        } else {
+          alert(data.message || 'Login gagal!');
+        }
+      } catch (err) {
+        alert('Gagal terhubung ke server: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Masuk ke Sistem';
+      }
+    });
+
+    function bukaDashboard() {
+      document.getElementById('loginView').classList.add('hidden');
+      document.getElementById('appView').classList.remove('hidden');
+      document.getElementById('userBadge').textContent = 'Login Aktif: ' + currentUser.nama;
+
+      if (currentUser.role === 'CABANG') {
+        document.getElementById('cabangFormSection').classList.remove('hidden');
+        if (document.getElementById('tbodyBarang').children.length === 0) tambahBarisBarang();
+      } else {
+        document.getElementById('cabangFormSection').classList.add('hidden');
+      }
+      loadData();
+    }
+
+    function logout() {
+      localStorage.removeItem('lnm_purchasing_user');
+      location.reload();
+    }
+
+    function tambahBarisBarang() {
+      const tbody = document.getElementById('tbodyBarang');
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td class="p-2"><input type="text" required placeholder="Nama barang..." class="brg-nama w-full px-2.5 py-1.5 border rounded-lg"></td>
+        <td class="p-2"><input type="text" placeholder="Tipe/Merk..." class="brg-spek w-full px-2.5 py-1.5 border rounded-lg"></td>
+        <td class="p-2"><input type="number" min="1" value="1" required class="brg-qty w-full px-2 py-1.5 border rounded-lg text-center font-bold"></td>
+        <td class="p-2">
+          <select class="brg-satuan w-full px-2 py-1.5 border rounded-lg bg-white">
+            <option>Pcs</option><option>Unit</option><option>Set</option><option>Dus</option><option>Liter</option><option>Meter</option><option>Roll</option><option>Kg</option>
+          </select>
+        </td>
+        <td class="p-2"><input type="text" placeholder="0" class="brg-stok w-full px-2 py-1.5 border rounded-lg text-center"></td>
+        <td class="p-2"><input type="text" placeholder="Keperluan..." class="brg-ket w-full px-2.5 py-1.5 border rounded-lg"></td>
+        <td class="p-2 text-center"><button type="button" onclick="hapusBaris(this)" class="text-rose-600 font-bold hover:underline">X</button></td>
+      `;
+      tbody.appendChild(tr);
+    }
+
+    function hapusBaris(btn) {
+      const tbody = document.getElementById('tbodyBarang');
+      if (tbody.children.length > 1) btn.closest('tr').remove();
+    }
+
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    document.getElementById('pengajuanForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const rows = document.querySelectorAll('#tbodyBarang tr');
+      const items = [];
+      rows.forEach(r => {
+        items.push({
+          nama: r.querySelector('.brg-nama').value.trim(),
+          spek: r.querySelector('.brg-spek').value.trim() || '-',
+          qty: r.querySelector('.brg-qty').value,
+          satuan: r.querySelector('.brg-satuan').value,
+          stok: r.querySelector('.brg-stok').value.trim() || '0',
+          ket: r.querySelector('.brg-ket').value.trim() || '-'
+        });
+      });
+
+      const btn = document.getElementById('btnKirim');
+      btn.disabled = true;
+      btn.textContent = 'Mengirim ke Kantor Pusat...';
+
+      try {
+        let fotoBase64 = '';
+        const fileInput = document.getElementById('inpFoto');
+        if (fileInput.files.length > 0) {
+          fotoBase64 = await fileToBase64(fileInput.files[0]);
+        }
+
+        const res = await fetch(WEB_APP_URL, {
+          method: 'POST',
+          body: JSON.stringify({
+            action: 'kirimPengajuan',
+            pemohon: currentUser.nama,
+            perihal: document.getElementById('inpPerihal').value.trim(),
+            urgensi: document.getElementById('inpUrgensi').value,
+            items: items,
+            catatanCabang: document.getElementById('inpCatatan').value.trim(),
+            foto: fotoBase64
+          })
+        });
+        const data = await res.json();
+        alert(data.message);
+        if (data.status === 'success') {
+          document.getElementById('pengajuanForm').reset();
+          document.getElementById('tbodyBarang').innerHTML = '';
+          tambahBarisBarang();
+          loadData();
+        }
+      } catch (err) {
+        alert('Gagal mengirim pengajuan: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Kirim Surat Pengajuan ke Kantor Pusat';
+      }
+    });
+
+    async function loadData() {
+      const container = document.getElementById('listContainer');
+      container.innerHTML = '<p class="text-xs text-slate-500 text-center py-6">Memuat data pengajuan...</p>';
+      try {
+        const res = await fetch(WEB_APP_URL + '?action=init');
+        const data = await res.json();
+        if (data.status === 'success') {
+          allPengajuan = data.pengajuan || [];
+          updateStats();
+          renderTable();
+        }
+      } catch (err) {
+        container.innerHTML = '<p class="text-xs text-rose-600 text-center py-6">Gagal memuat data: ' + err.message + '</p>';
+      }
+    }
+
+    function updateStats() {
+      document.getElementById('statTotal').textContent = allPengajuan.length;
+      document.getElementById('statWait').textContent = allPengajuan.filter(x => x.statusPusat.includes('Menunggu')).length;
+      document.getElementById('statProc').textContent = allPengajuan.filter(x => x.statusPusat.includes('Disetujui') || x.statusPusat.includes('Dikirim')).length;
+      document.getElementById('statDone').textContent = allPengajuan.filter(x => x.statusPusat.includes('Selesai')).length;
+    }
+
+    function badgeWarna(status) {
+      if (status.includes('Selesai')) return 'bg-emerald-100 text-emerald-800 border-emerald-300';
+      if (status.includes('Disetujui') || status.includes('Dikirim')) return 'bg-blue-100 text-blue-800 border-blue-300';
+      if (status.includes('Ditolak') || status.includes('Revisi')) return 'bg-rose-100 text-rose-800 border-rose-300';
+      return 'bg-amber-100 text-amber-800 border-amber-300';
+    }
+
+    function renderTable() {
+      const q = document.getElementById('searchBox').value.toLowerCase();
+      const filtered = allPengajuan.filter(p =>
+        p.noSurat.toLowerCase().includes(q) ||
+        p.perihal.toLowerCase().includes(q) ||
+        p.ringkasan.toLowerCase().includes(q)
+      );
+
+      const container = document.getElementById('listContainer');
+      if (filtered.length === 0) {
+        container.innerHTML = '<p class="text-xs text-slate-400 text-center py-8">Belum ada data surat pengajuan.</p>';
+        return;
+      }
+
+      container.innerHTML = filtered.map((p) => {
+        const realIdx = allPengajuan.indexOf(p);
+        const tombolAksi = currentUser.role === 'PUSAT'
+          ? `<button onclick="bukaModalPusat(${p.rowIndex}, '${p.noSurat}', '${p.statusPusat}', '${p.catatanPusat.replace(/'/g, "\\'")}')"
+              class="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-bold">
+              Respon / Validasi Pusat
+            </button>`
+          : (p.statusPusat.includes('Dikirim') || p.statusPusat.includes('Disetujui')
+              ? `<button onclick="konfirmasiTerima(${p.rowIndex}, '${p.noSurat}')"
+                  class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold">
+                  Konfirmasi Barang Diterima
+                </button>`
+              : '');
+
+        return `
+          <div class="border border-slate-200 rounded-xl p-4 hover:border-slate-300 transition bg-slate-50/50">
+            <div class="flex flex-wrap items-start justify-between gap-2 border-b border-slate-200 pb-3">
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="text-xs font-extrabold text-slate-900 bg-white px-2.5 py-1 rounded border">${p.noSurat}</span>
+                  <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${badgeWarna(p.statusPusat)}">${p.statusPusat}</span>
+                  ${p.urgensi.includes('URGENT') ? '<span class="text-[11px] font-extrabold bg-rose-600 text-white px-2 py-0.5 rounded">URGENT</span>' : ''}
+                </div>
+                <h3 class="text-sm font-extrabold text-slate-900 mt-2">${p.perihal}</h3>
+                <p class="text-[11px] text-slate-500 mt-0.5">Diajukan: ${p.tanggal} &bull; Oleh: ${p.pemohon}</p>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                ${p.fotoLampiran && p.fotoLampiran !== '-' ? `<a href="${p.fotoLampiran}" target="_blank" class="px-3 py-1.5 bg-white border border-slate-300 hover:bg-slate-100 rounded-lg text-xs font-bold text-slate-700">Lihat Foto</a>` : ''}
+                <button onclick="cetakSurat(${realIdx})" class="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-bold">
+                  Cetak Surat (PDF)
+                </button>
+                ${tombolAksi}
+              </div>
+            </div>
+
+            <div class="mt-3 text-xs">
+              <p class="font-bold text-slate-800 mb-1">Rincian Barang (${p.items.length} Item):</p>
+              <ul class="list-disc list-inside space-y-0.5 text-slate-600">
+                ${p.items.map(it => `<li><b>${it.nama}</b> (${it.spek}) — <b>${it.qty} ${it.satuan}</b> [Sisa stok: ${it.stok}] ${it.ket !== '-' ? '— <i>' + it.ket + '</i>' : ''}</li>`).join('')}
+              </ul>
+              ${p.catatanCabang !== '-' ? `<p class="mt-2 text-[11px] text-slate-600"><b>Catatan Cabang:</b> ${p.catatanCabang}</p>` : ''}
+              ${p.catatanPusat !== '-' ? `<div class="mt-2 p-2.5 bg-blue-50 border border-blue-200 rounded-lg text-[11px] text-blue-900"><b>Tanggapan Kantor Pusat:</b> ${p.catatanPusat}</div>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function bukaModalPusat(rowIndex, noSurat, statusLama, catatanLama) {
+      document.getElementById('modalRowIndex').value = rowIndex;
+      document.getElementById('modalNoSurat').textContent = 'No. Surat: ' + noSurat;
+      document.getElementById('modalCatatan').value = (catatanLama && catatanLama !== '-') ? catatanLama : '';
+      document.getElementById('modalPusat').classList.remove('hidden');
+    }
+
+    function tutupModalPusat() {
+      document.getElementById('modalPusat').classList.add('hidden');
+    }
+
+    async function simpanResponPusat() {
+      const btn = document.getElementById('btnSimpanPusat');
+      btn.disabled = true;
+      btn.textContent = 'Menyimpan...';
+      try {
+        const res = await fetch(WEB_APP_URL, {
+          method: 'POST',
+          body: JSON.stringify({
+            action: 'responPusat',
+            rowIndex: document.getElementById('modalRowIndex').value,
+            statusBaru: document.getElementById('modalStatus').value,
+            catatanPusat: document.getElementById('modalCatatan').value.trim()
+          })
+        });
+        const data = await res.json();
+        alert(data.message);
+        tutupModalPusat();
+        loadData();
+      } catch (err) {
+        alert('Error: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Simpan Keputusan';
+      }
+    }
+
+    async function konfirmasiTerima(rowIndex, noSurat) {
+      if (!confirm('Konfirmasi bahwa barang untuk pengajuan ' + noSurat + ' sudah diterima di Cabang Sukabumi?')) return;
+      try {
+        const res = await fetch(WEB_APP_URL, {
+          method: 'POST',
+          body: JSON.stringify({ action: 'konfirmasiTerima', rowIndex: rowIndex })
+        });
+        const data = await res.json();
+        alert(data.message);
+        loadData();
+      } catch (err) {
+        alert('Error: ' + err.message);
+      }
+    }
+
+    function cetakSurat(idx) {
+      const p = allPengajuan[idx];
+      const rowsHtml = p.items.map((it, i) => `
+        <tr>
+          <td style="border:1px solid #000; padding:6px; text-align:center;">${i + 1}</td>
+          <td style="border:1px solid #000; padding:6px;"><b>${it.nama}</b></td>
+          <td style="border:1px solid #000; padding:6px;">${it.spek}</td>
+          <td style="border:1px solid #000; padding:6px; text-align:center;"><b>${it.qty} ${it.satuan}</b></td>
+          <td style="border:1px solid #000; padding:6px; text-align:center;">${it.stok}</td>
+          <td style="border:1px solid #000; padding:6px;">${it.ket}</td>
+        </tr>
+      `).join('');
+
+      document.getElementById('printArea').innerHTML = `
+        <div style="font-family: Arial, sans-serif; color: #000; max-width: 800px; margin: auto;">
+          <table style="width:100%; border-collapse:collapse; margin-bottom:6px;">
+            <tr>
+              <td style="width:85px; text-align:center; vertical-align:middle;">
+                <div style="width:72px; height:72px; border-radius:50%; background:#111; border:3px solid #d4af37; display:flex; flex-direction:column; align-items:center; justify-content:center; margin:auto;">
+                  <span style="color:#eab308; font-weight:900; font-size:16px; letter-spacing:1px;">LNM</span>
+                  <span style="color:#86efac; font-size:7px; font-weight:700;">SUKABUMI</span>
+                </div>
+              </td>
+              <td style="text-align:center; vertical-align:middle; padding:0 8px;">
+                <div style="font-size:13px; font-weight:700; letter-spacing:0.5px;">STASIUN PENGISIAN DAN PENGANGKUTAN BULK ELPIJI</div>
+                <div style="font-size:23px; font-weight:900; letter-spacing:1px; margin:2px 0;">PT. LADANG NANAS MAS</div>
+                <div style="font-size:11px; font-weight:600;">JL. PONDOK HALIMUN KM. 7 PERBAWATI SUKABUMI</div>
+                <div style="font-size:11px; font-weight:600;">TELP ( 0266 ) 212776 - 6247976, FAX ( 0266 ) 218083</div>
+              </td>
+              <td style="width:95px; text-align:center; vertical-align:middle;">
+                <div style="display:inline-block; text-align:center;">
+                  <div style="width:36px; height:11px; background:#e11d48; transform:skewX(-25deg); margin:0 auto 2px 14px;"></div>
+                  <div style="display:flex; gap:3px; justify-content:center;">
+                    <div style="width:22px; height:22px; background:#1d4ed8; transform:skewX(-25deg);"></div>
+                    <div style="width:26px; height:11px; background:#16a34a; transform:skewX(-25deg);"></div>
+                  </div>
+                  <div style="font-size:10px; font-weight:900; letter-spacing:1px; margin-top:3px;">PERTAMINA</div>
+                </div>
+              </td>
+            </tr>
+          </table>
+          <div style="border-top:3px solid #000; margin-bottom:2px;"></div>
+          <div style="border-top:1px solid #000; margin-bottom:18px;"></div>
+
+          <div style="text-align:center; margin-bottom:16px;">
+            <div style="font-size:15px; font-weight:800; text-decoration:underline;">SURAT PENGAJUAN PERMINTAAN BARANG</div>
+            <div style="font-size:12px; font-weight:700; margin-top:3px;">Nomor: ${p.noSurat}</div>
+          </div>
+
+          <table style="width:100%; font-size:12px; margin-bottom:14px;">
+            <tr><td style="width:150px; padding:2px 0;">Kepada Yth.</td><td>: <b>Kantor Pusat PT. Ladang Nanas Mas</b></td></tr>
+            <tr><td style="padding:2px 0;">Dari Unit</td><td>: Cabang Sukabumi (SPPBE Perbawati)</td></tr>
+            <tr><td style="padding:2px 0;">Tanggal Pengajuan</td><td>: ${p.tanggal}</td></tr>
+            <tr><td style="padding:2px 0;">Perihal</td><td>: <b>${p.perihal}</b></td></tr>
+            <tr><td style="padding:2px 0;">Tingkat Urgensi</td><td>: <b>${p.urgensi}</b></td></tr>
+          </table>
+
+          <p style="font-size:12px; margin-bottom:10px;">Dengan hormat,<br>Bersama surat ini kami dari <b>PT. Ladang Nanas Mas — Cabang Sukabumi</b> mengajukan permohonan pengadaan kebutuhan barang/perlengkapan operasional dengan rincian sebagai berikut:</p>
+
+          <table style="width:100%; border-collapse:collapse; font-size:11.5px; margin-bottom:14px;">
+            <thead>
+              <tr style="background:#f1f5f9;">
+                <th style="border:1px solid #000; padding:6px; width:35px;">No</th>
+                <th style="border:1px solid #000; padding:6px;">Nama Barang</th>
+                <th style="border:1px solid #000; padding:6px;">Spesifikasi / Merk</th>
+                <th style="border:1px solid #000; padding:6px; width:85px;">Jumlah</th>
+                <th style="border:1px solid #000; padding:6px; width:70px;">Sisa Stok</th>
+                <th style="border:1px solid #000; padding:6px;">Keterangan / Keperluan</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+
+          ${p.catatanCabang !== '-' ? `<p style="font-size:11.5px; margin-bottom:8px;"><b>Catatan Cabang:</b> ${p.catatanCabang}</p>` : ''}
+          <p style="font-size:11.5px; margin-bottom:24px;"><b>Status / Respon Kantor Pusat:</b> ${p.statusPusat} ${p.catatanPusat !== '-' ? '(' + p.catatanPusat + ')' : ''}</p>
+
+          <table style="width:100%; font-size:12px; text-align:center; margin-top:24px;">
+            <tr>
+              <td style="width:50%;">
+                <div>Diajukan Oleh,</div>
+                <div style="font-weight:700;">Manajer Cabang Sukabumi</div>
+                <div style="height:68px;"></div>
+                <div style="font-weight:800; text-decoration:underline;">ABDULFATAH</div>
+              </td>
+              <td style="width:50%;">
+                <div>Mengetahui & Menyetujui,</div>
+                <div style="font-weight:700;">Kantor Pusat PT. Ladang Nanas Mas</div>
+                <div style="height:68px;"></div>
+                <div style="font-weight:800;">( ........................................ )</div>
+              </td>
+            </tr>
+          </table>
+        </div>
+      `;
+
+      document.getElementById('printArea').classList.remove('hidden');
+      window.print();
+      document.getElementById('printArea').classList.add('hidden');
+    }
+  </script>
+</body>
+</html>
+
