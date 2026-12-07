@@ -167,7 +167,14 @@
             </div>
             <div>
               <label>Lampiran Foto Barang / Lapangan (Opsional)</label>
-              <input type="file" id="inpFoto" accept="image/*">
+                            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" onclick="document.getElementById('inpKamera').click()" class="btn btn-dark" style="flex:1;">Ambil Foto Kamera</button>
+                <button type="button" onclick="document.getElementById('inpFoto').click()" class="btn btn-outline" style="flex:1;">Pilih Galeri</button>
+              </div>
+              <input type="file" id="inpKamera" accept="image/*" capture="environment" class="hidden" onchange="previewFoto(this)">
+              <input type="file" id="inpFoto" accept="image/*" class="hidden" onchange="previewFoto(this)">
+              <div id="infoFoto" style="font-size:11.5px; color:#059669; font-weight:700; margin-top:6px;"></div>
+
             </div>
           </div>
 
@@ -284,10 +291,28 @@
       if (tbody.children.length > 1) btn.closest('tr').remove();
     }
 
-    function fileToBase64(file) {
-      return new Promise((resolve, reject) => {
-        const r = new FileReader(); r.onload = () => resolve(r.result); r.onerror = reject; r.readAsDataURL(file);
-      });
+       let fotoTerpilihBase64 = '';
+
+    function previewFoto(input) {
+      if (!input.files || !input.files[0]) return;
+      const file = input.files[0];
+      document.getElementById('infoFoto').textContent = 'Memproses foto: ' + file.name + '...';
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement('canvas');
+          const maxW = 1000;
+          const scale = img.width > maxW ? maxW / img.width : 1;
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          fotoTerpilihBase64 = canvas.toDataURL('image/jpeg', 0.75);
+          document.getElementById('infoFoto').textContent = 'Foto siap dikirim: ' + file.name;
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
     }
 
     document.getElementById('pengajuanForm').addEventListener('submit', async function(e) {
@@ -307,16 +332,36 @@
       const btn = document.getElementById('btnKirim');
       btn.disabled = true; btn.textContent = 'Mengirim ke Kantor Pusat...';
       try {
-        let fotoBase64 = '';
-        const f = document.getElementById('inpFoto');
-        if (f.files.length > 0) fotoBase64 = await fileToBase64(f.files[0]);
         const res = await fetch(WEB_APP_URL, {
           method: 'POST',
           body: JSON.stringify({
-            action: 'kirimPengajuan', pemohon: currentUser.nama,
+            action: 'kirimPengajuan',
+            pemohon: currentUser.nama,
             perihal: document.getElementById('inpPerihal').value.trim(),
             urgensi: document.getElementById('inpUrgensi').value,
-            items: items, catatanCabang: document.getElementById('inpCatatan').value.trim(), foto: fotoBase64
+            items: items,
+            catatanCabang: document.getElementById('inpCatatan').value.trim(),
+            foto: fotoTerpilihBase64
+          })
+        });
+        const data = await res.json();
+        alert(data.message);
+        if (data.status === 'success') {
+          document.getElementById('pengajuanForm').reset();
+          fotoTerpilihBase64 = '';
+          document.getElementById('infoFoto').textContent = '';
+          document.getElementById('tbodyBarang').innerHTML = '';
+          tambahBarisBarang();
+          loadData();
+        }
+      } catch (err) {
+        alert('Gagal mengirim: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Kirim Surat Pengajuan ke Kantor Pusat';
+      }
+    });
+
           })
         });
         const data = await res.json();
